@@ -64,10 +64,36 @@ function App(){
     if(!isAdmin){setError('Silakan login sebagai admin terlebih dahulu.');return;}
     setBusy(true);setError('');
     const f=new FormData(e.currentTarget);
-    const row={title:String(f.get('title')||'').trim(),content:String(f.get('content')||'').trim()};
-    const result=modal?.announcement
-      ? await supabase.from('announcements').update(row).eq('id',modal.announcement.id)
-      : await supabase.from('announcements').insert(row);
+    
+const row = {
+  title: String(f.get('title') || '').trim(),
+  content: String(f.get('content') || '').trim()
+};
+
+let result;
+
+if (modal?.announcement) {
+  result = await supabase
+    .from('announcements')
+    .update(row)
+    .eq('id', modal.announcement.id);
+} else {
+  const adminId = session?.user?.id;
+
+  if (!adminId) {
+    setError('Sesi admin tidak ditemukan. Silakan login ulang.');
+    setBusy(false);
+    return;
+  }
+
+  result = await supabase
+    .from('announcements')
+    .insert({
+      ...row,
+      created_by: adminId
+    });
+}
+
     if(result.error) setError(result.error.message);
     else {setNotice(modal?.announcement?'Pengumuman berhasil diperbarui.':'Pengumuman berhasil diterbitkan.');setModal(null);await load();}
     setBusy(false);
