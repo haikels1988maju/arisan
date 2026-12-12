@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import { Home, Users, Wallet, CalendarDays, Search, LogIn, LogOut, Plus, Pencil, Trash2, Download, ShieldCheck, CircleCheck, CircleAlert, RefreshCw, X, Megaphone } from 'lucide-react';
 import './style.css';
-
+import logoBestari from './logo-bestari.png';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -138,7 +138,11 @@ if (modal?.announcement) {
       {error && <div className="alert error"><CircleAlert size={18}/>{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}
       {notice && <div className="alert success"><CircleCheck size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
       {loading ? <div className="loading">Memuat data arisan…</div> : <>
-      {tab==='dashboard' && <><section className="hero"><div><span className="hero-kicker">ARISAN PERUMAHAN BESTARI</span><h2>Kelola arisan,<br/><em>lebih mudah & terbuka.</em></h2><p>Informasi anggota dan pencatatan pembayaran dalam satu tempat.</p></div><div className="hero-art"><div className="hero-circle"><Home size={48}/></div><span className="hero-chip">BERSAMA • TERPERCAYA</span></div></section>
+      {tab==='dashboard' && <><section className="hero"><div><span className="hero-kicker">ARISAN PERUMAHAN BESTARI</span><h2>Kelola arisan,<br/><em>lebih mudah & terbuka.</em></h2><p>Informasi anggota dan pencatatan pembayaran dalam satu tempat.</p></div><div className="hero-art"><img
+  src={logoBestari}
+  alt="Logo Bestari Arisan Perumahan"
+  className="hero-logo"
+/><span className="hero-chip">BERSAMA • TERPERCAYA</span></div></section>
         <section className="stats">
           <Stat icon={<Users/>} label="Total Anggota" value={members.length} note="Anggota terdaftar"/>
           <Stat icon={<Wallet/>} label="Iuran Bulanan" value={money(50000)} note="Per anggota"/>
