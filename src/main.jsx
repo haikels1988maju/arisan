@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { Home, Users, Wallet, CalendarDays, Search, LogIn, LogOut, Plus, Pencil, Trash2, Download, ShieldCheck, CircleCheck, CircleAlert, RefreshCw, X } from 'lucide-react';
+import { Home, Users, Wallet, CalendarDays, Search, LogIn, LogOut, Plus, Pencil, Trash2, Download, ShieldCheck, CircleCheck, CircleAlert, RefreshCw, X, Megaphone } from 'lucide-react';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -13,6 +13,7 @@ const fmtDate = d => d ? new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day
 function App(){
   const [members,setMembers]=useState([]);
   const [payments,setPayments]=useState([]);
+  const [announcements,setAnnouncements]=useState([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [session,setSession]=useState(null);
@@ -30,12 +31,15 @@ function App(){
   async function load(){
     if(!supabase){setLoading(false);return;}
     setLoading(true);setError('');
-    const [m,p]=await Promise.all([
+    const [m,p,a]=await Promise.all([
       supabase.from('members').select('*').order('member_no'),
-      supabase.from('payments').select('*').order('created_at',{ascending:false})
+      supabase.from('payments').select('*').order('created_at',{ascending:false}),
+      supabase.from('announcements').select('*')
     ]);
-    if(m.error||p.error) setError(m.error?.message || p.error?.message || 'Gagal mengambil data.');
-    else {setMembers(m.data||[]);setPayments(p.data||[]);}
+    if(m.error||p.error||a.error) setError(m.error?.message || p.error?.message || a.error?.message || 'Gagal mengambil data.');
+    if(!m.error) setMembers(m.data||[]);
+    if(!p.error) setPayments(p.data||[]);
+    if(!a.error) setAnnouncements((a.data||[]).sort((x,y)=>new Date(y.created_at||0)-new Date(x.created_at||0)));
     setLoading(false);
   }
   useEffect(()=>{load(); if(supabase){supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe();}},[]);
@@ -54,6 +58,26 @@ function App(){
     const result=modal?.member ? await supabase.from('members').update(row).eq('id',modal.member.id) : await supabase.from('members').insert(row);
     if(result.error)setError(result.error.message);else{setNotice('Data anggota berhasil disimpan.');setModal(null);await load();}
     setBusy(false);
+  }
+  async function saveAnnouncement(e){
+    e.preventDefault();
+    if(!isAdmin){setError('Silakan login sebagai admin terlebih dahulu.');return;}
+    setBusy(true);setError('');
+    const f=new FormData(e.currentTarget);
+    const row={title:String(f.get('title')||'').trim(),content:String(f.get('content')||'').trim()};
+    const result=modal?.announcement
+      ? await supabase.from('announcements').update(row).eq('id',modal.announcement.id)
+      : await supabase.from('announcements').insert(row);
+    if(result.error) setError(result.error.message);
+    else {setNotice(modal?.announcement?'Pengumuman berhasil diperbarui.':'Pengumuman berhasil diterbitkan.');setModal(null);await load();}
+    setBusy(false);
+  }
+  async function removeAnnouncement(item){
+    if(!isAdmin)return;
+    if(!confirm(`Hapus pengumuman "${item.title}"?`))return;
+    const {error}=await supabase.from('announcements').delete().eq('id',item.id);
+    if(error)setError(error.message);
+    else {setNotice('Pengumuman berhasil dihapus.');await load();}
   }
   async function savePayment(e){
     e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);
@@ -95,6 +119,17 @@ function App(){
           <Stat icon={<CircleCheck/>} label="Sudah Menerima" value={`${recipients} orang`} note="Ditandai pada data anggota"/>
           <Stat icon={<CalendarDays/>} label="Total Iuran Tercatat" value={money(totalPaid)} note={`Pembayaran ${month}`}/>
         </section>
+        <section className="announcement-panel">
+          <div className="announcement-head">
+            <div className="announcement-heading"><span className="announcement-icon"><Megaphone size={19}/></span><div><h3>Papan Pengumuman Bestari</h3><p>Informasi dan pemberitahuan untuk seluruh anggota.</p></div></div>
+            {isAdmin&&<button className="primary" onClick={()=>setModal({type:'announcement'})}><Plus size={16}/> Buat Pengumuman</button>}
+          </div>
+          {announcements.length ? <div className="announcement-list">{announcements.map(item=><article className="announcement-item" key={item.id}>
+            <div className="announcement-item-top"><div><span className="announcement-tag">PENGUMUMAN</span><h4>{item.title}</h4></div>{isAdmin&&<div className="row-actions"><button className="small-edit" title="Edit pengumuman" onClick={()=>setModal({type:'announcement',announcement:item})}><Pencil size={14}/></button><button className="small-delete" title="Hapus pengumuman" onClick={()=>removeAnnouncement(item)}><Trash2 size={14}/></button></div>}</div>
+            <p className="announcement-content">{item.content}</p>
+            {item.created_at&&<div className="announcement-date">Dipublikasikan {new Date(item.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>}
+          </article>)}</div> : <div className="announcement-empty"><Megaphone size={22}/><span>Belum ada pengumuman. Informasi terbaru akan ditampilkan di sini.</span></div>}
+        </section>
         <section className="panel"><div className="panel-head"><div><h3>Ringkasan Pembayaran</h3><p>Pilih bulan untuk melihat status pembayaran anggota.</p></div><MonthSelect month={month} setMonth={setMonth}/></div>
           <div className="progress-wrap"><div className="progress-label"><b>{paidIds.size} dari {members.length} anggota</b><span>{members.length?Math.round(paidIds.size/members.length*100):0}% tercatat lunas</span></div><div className="progress"><span style={{width:`${members.length?paidIds.size/members.length*100:0}%`}}/></div><div className="progress-foot"><span>Target iuran {money(totalDue)}</span><b>Terkumpul {money(totalPaid)}</b></div></div>
         </section>
@@ -106,6 +141,7 @@ function App(){
       <footer><span>© 2026 Arisan Perumahan Bestari</span><span>Transparan • Tertib • Terpercaya</span></footer>
     </main>
     {modal?.type==='login'&&<Modal title="Login Admin" close={()=>setModal(null)}><form onSubmit={signIn} className="form"><label>Email admin<input required type="email" value={login.email} onChange={e=>setLogin({...login,email:e.target.value})}/></label><label>Password<input required type="password" value={login.password} onChange={e=>setLogin({...login,password:e.target.value})}/></label><button className="primary full" disabled={busy}>{busy?'Memproses…':'Masuk sebagai Admin'}</button><p className="hint">Akun admin dibuat melalui Supabase Authentication.</p></form></Modal>}
+    {modal?.type==='announcement'&&<Modal title={modal.announcement?'Edit Pengumuman':'Buat Pengumuman'} close={()=>setModal(null)}><form className="form" onSubmit={saveAnnouncement}><label>Judul pengumuman<input name="title" required maxLength="120" defaultValue={modal.announcement?.title||''} placeholder="Contoh: Jadwal pembayaran iuran"/></label><label>Isi pengumuman<textarea name="content" required rows="6" maxLength="5000" defaultValue={modal.announcement?.content||''} placeholder="Tuliskan informasi untuk seluruh anggota…"/></label><p className="hint">Pengumuman dapat dibaca semua pengunjung website.</p><button className="primary full" disabled={busy}>{busy?'Menyimpan…':'Terbitkan Pengumuman'}</button></form></Modal>}
     {modal?.type==='member'&&<Modal title={modal.member?'Edit Anggota':'Tambah Anggota'} close={()=>setModal(null)}><form className="form" onSubmit={saveMember}><label>Nomor anggota<input name="member_no" type="number" min="1" required defaultValue={modal.member?.member_no??(members.length+1)}/></label><label>Nama anggota<input name="name" required defaultValue={modal.member?.name||''} placeholder="Nama anggota"/></label><label className="check"><input name="has_received" type="checkbox" defaultChecked={!!modal.member?.has_received}/> Sudah menerima arisan</label><label className="check"><input name="is_active" type="checkbox" defaultChecked={modal.member?.is_active!==false}/> Anggota aktif</label><button className="primary full" disabled={busy}>Simpan Anggota</button></form></Modal>}
     {modal?.type==='payment'&&<Modal title={`Pembayaran — ${modal.member.name}`} close={()=>setModal(null)}><form className="form" onSubmit={savePayment}><input type="hidden" name="member_id" value={modal.member.id}/><label>Bulan<input name="month" type="month" required defaultValue={month}/></label><label>Jumlah (Rp)<input name="amount" type="number" min="0" defaultValue={modal.payment?.amount??50000}/></label><label>Status<select name="status" defaultValue={modal.payment?.status||'pending'}><option value="paid">Lunas</option><option value="pending">Belum membayar</option></select></label><label>Metode pembayaran<select name="method" defaultValue={modal.payment?.method||''}><option value="">Belum dipilih</option><option value="CASH">CASH</option><option value="ATM">ATM</option><option value="TRANSFER">TRANSFER</option></select></label><label>Catatan<input name="notes" defaultValue={modal.payment?.notes||''} placeholder="Catatan (opsional)"/></label><button className="primary full" disabled={busy}>Simpan Pembayaran</button></form></Modal>}
   </div>
