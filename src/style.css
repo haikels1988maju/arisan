@@ -1194,3 +1194,65 @@ footer {
     font-size: 9px;
   }
 }
+
+/* =====================================
+   FIX LOGIN MODAL MOBILE BESTARI
+   ===================================== */
+
+@media (max-width: 700px) {
+
+  /* Modal berada di atas navigasi bawah */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px calc(90px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  /* Jendela login */
+  .modal {
+    position: relative;
+    z-index: 1001;
+    width: 100%;
+    max-width: 430px;
+    max-height: calc(100dvh - 115px);
+    overflow-y: auto;
+    margin: auto;
+    border-radius: 18px;
+    padding: 22px 18px;
+    background: #ffffff;
+  }
+
+  /* Judul modal */
+  .modal-head {
+    position: sticky;
+    top: 0;
+    background: #ffffff;
+    z-index: 3;
+    padding: 0 0 14px;
+  }
+
+  /* Form login */
+  .modal .form {
+    padding-bottom: 12px;
+  }
+
+  /* Tombol masuk */
+  .modal .full {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  /* Navigasi bawah tetap di belakang modal */
+  .sidebar {
+    z-index: 50;
+  }
+}
