@@ -50,7 +50,27 @@ function App(){
   const filtered=members.filter(m=>m.name.toLowerCase().includes(query.toLowerCase()));
   const recipients=members.filter(m=>m.has_received).length;
 
-  async function signIn(e){e.preventDefault();setBusy(true);setError('');const {error}=await supabase.auth.signInWithPassword(login);if(error)setError(error.message);setBusy(false);}
+  
+async function signIn(e) {
+  e.preventDefault();
+  setBusy(true);
+  setError('');
+
+  const { data, error } =
+    await supabase.auth.signInWithPassword(login);
+
+  if (error) {
+    setError(error.message);
+  } else {
+    setSession(data.session);
+    setModal(null);
+    setNotice('Login admin berhasil. Selamat datang!');
+    setTab('dashboard');
+  }
+
+  setBusy(false);
+}
+  
   async function signOut(){await supabase.auth.signOut();setSession(null);setTab('dashboard');}
   async function saveMember(e){
     e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);
